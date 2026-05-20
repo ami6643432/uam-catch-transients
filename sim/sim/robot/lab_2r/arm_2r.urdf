@@ -1,0 +1,124 @@
+<?xml version="1.0"?>
+<robot name="arm_2r">
+
+    <link name="world"/>
+
+    <joint name="arm_base_joint" type="fixed">
+        <!-- rpy: horizontal mount (arm hangs below drone body); mirrors MJCF
+             arm2r_root quat. -->
+        <origin xyz="0 0 1" rpy="0 1.5708 0"/>
+        <parent link="world"/>
+        <child link="base_link"/>
+    </joint>
+
+    <link name="base_link">
+        <!-- mass: 82 g = XM430-W210-T/R datasheet (ROBOTIS e-manual).
+             base_link mesh corresponds to SW assembly component "servo1-1"
+             (see robot/arm_urdf/urdf/Arm.csv). Inertia tensor scaled from
+             CAD water-density values by 82/50.938 = 1.60980 to preserve
+             radius of gyration; CoM unchanged. -->
+        <inertial>
+            <origin xyz="0 0.00025 0.01158" rpy="0 0 0"/>
+            <mass value="0.082"/>
+            <inertia ixx="2.0908e-05" ixy="-3.77e-17" ixz="-4.60e-14"
+                     iyy="2.0332e-05" iyz="2.302e-07" izz="1.4489e-05"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="meshes/base_link.STL"/>
+            </geometry>
+            <material name="">
+                <color rgba="0.79 0.82 0.93 1"/>
+            </material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="meshes/base_link.STL"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <link name="link_1">
+        <!-- mass: 50 g — mechanical link only, no servo (SW component "link1-1").
+             NOT datasheet-derived — material not specified in SolidWorks CAD;
+             placeholder from raw SW export (robot/arm_urdf/urdf/Arm.urdf).
+             Inertia tensor scaled from CAD water-density values by 50/32.323 =
+             1.54689; CoM unchanged. Refine if material is identified. -->
+        <inertial>
+            <origin xyz="0.001 0.003 -0.106" rpy="0 0 0"/>
+            <mass value="0.050"/>
+            <inertia ixx="3.4267e-05" ixy="-5.52e-21" ixz="1.8589e-07"
+                     iyy="2.2507e-05" iyz="1.51e-20" izz="1.4681e-05"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="meshes/Link1.STL"/>
+            </geometry>
+            <material name="">
+                <color rgba="0.79 0.82 0.93 1"/>
+            </material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="meshes/Link1.STL"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <link name="link_2">
+        <!-- mass: 272 g = lumped (SW component "servo2 with link2-1" + RFT60):
+               servo2 XM430-W210   82 g  (ROBOTIS e-manual datasheet)
+               mech link_2        ~70 g  (estimate: arm_urdf Link2 150 g  minus
+                                          80 g servo placeholder)
+               RFT60-HA01          120 g (Robotous datasheet)
+             CoM and inertia DISTRIBUTION remain approximate: scaling by
+             272/118.21 = 2.30099 preserves radius of gyration but does NOT
+             account for the sensor sitting at z=-0.21 m vs servo at z=0.
+             Proper split requires re-exporting with real material densities
+             (see arm_urdf/ for 4-link CAD variant). CoM unchanged. -->
+        <inertial>
+            <origin xyz="0.001 0.024 -0.105" rpy="0 0 0"/>
+            <mass value="0.272"/>
+            <inertia ixx="7.4432e-05" ixy="-3.106e-07" ixz="-4.671e-08"
+                     iyy="7.3666e-05" iyz="5.315e-07" izz="7.6545e-05"/>
+        </inertial>
+        <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="meshes/Link2.STL"/>
+            </geometry>
+            <material name="">
+                <color rgba="0.79 0.82 0.93 1"/>
+            </material>
+        </visual>
+        <collision>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <mesh filename="meshes/Link2.STL"/>
+            </geometry>
+        </collision>
+    </link>
+
+    <joint name="joint_0" type="revolute">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <parent link="base_link"/>
+        <child link="link_1"/>
+        <axis xyz="0 1 0"/>
+        <limit effort="3.0" velocity="5.0" lower="-2.618" upper="2.618"/>
+        <dynamics damping="0.3" friction="0.02"/>
+    </joint>
+
+    <joint name="joint_1" type="revolute">
+        <origin xyz="0.0020118 -0.0234 -0.21199" rpy="0 0 0"/>
+        <parent link="link_1"/>
+        <child link="link_2"/>
+        <axis xyz="0 -1 0"/>
+        <limit effort="3.0" velocity="5.0" lower="-2.618" upper="2.618"/>
+        <dynamics damping="0.3" friction="0.02"/>
+    </joint>
+
+</robot>

@@ -1,0 +1,44 @@
+<!--
+  Catching scene: ground plane, light, falling ball.
+  Ball spawns above the arm end-effector and falls under gravity onto it.
+  Mass parameter set in arx-style "payload" defaults; tune via run_catch.py.
+
+  Coordinates: arm mounted at z=0.85 facing +x in scene wrapper. EE at
+  catching pose q ≈ (0, π/4) lies near (x ≈ 0.30, y ≈ 0, z ≈ 0.65).
+  Ball drops from z = 1.5 directly above this point.
+-->
+<mujocoinclude>
+  <asset>
+    <texture name="env_grid_c" type="2d" builtin="checker"
+             rgb1="0.2 0.3 0.4" rgb2="0.1 0.15 0.2" width="300" height="300"/>
+    <material name="env_grid_mat_c"  texture="env_grid_c" texrepeat="8 8" reflectance="0.2"/>
+    <material name="env_ball_mat"    rgba="0.85 0.4 0.2 1"/>
+  </asset>
+
+  <default>
+    <default class="env_catch_ball">
+      <!-- Soft contact for catch event. D12 audit (2026-05-03): original
+           solref="0.005 1" was too stiff and let the ball ricochet off the
+           EE before the driver could activate the weld. Bumped to 50 ms
+           timeconst + dampratio 0.3 for a spongier, less-bouncy contact
+           that holds long enough for first-contact detection. -->
+      <geom friction="2.0 0.05 0.005" solref="0.05 0.3" solimp="0.5 0.7 0.001"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light name="env_light_c" pos="0 0 2" dir="0 0 -1" diffuse="0.8 0.8 0.8"/>
+    <geom  name="env_floor_c" type="plane" size="2 2 0.05" material="env_grid_mat_c"/>
+
+    <!-- Catching ball: 4 cm radius sphere, mass 0.2 kg by default.
+         Spawns directly above EE site at (0.354, 0, 0.704) when arm holds
+         catching pose q=(0, π/4). Drop from z=0.85 → ~14cm fall (impact
+         velocity ~1.7 m/s, comparable to analytical 10ms ramp model). -->
+    <body name="env_ball" pos="0.354 0 0.85">
+      <freejoint name="env_ball_free"/>
+      <inertial pos="0 0 0" mass="0.5" diaginertia="3.2e-4 3.2e-4 3.2e-4"/>
+      <geom name="env_ball_geom" class="env_catch_ball" type="sphere"
+            size="0.04" material="env_ball_mat"/>
+    </body>
+  </worldbody>
+</mujocoinclude>

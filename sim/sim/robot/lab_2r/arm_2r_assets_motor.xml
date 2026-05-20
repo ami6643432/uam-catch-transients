@@ -1,0 +1,32 @@
+<!--
+  Motor-actuator variant of arm_2r_assets.xml.
+  Included at the top level of a scene via <include>.
+  Use this when a torque controller (controllers.pd_gravity, controllers.adrces, …)
+  is driving the sim directly — the CLI sends N·m to `arm2r_tau_{0,1}`.
+  forcerange matches the continuous XM430-W210 τ̄ (1.5 N·m); `sim.run_push`
+  reapplies this cap in software so raising forcerange alone doesn't help.
+  (Hardware stall is 3.0 N·m — set ctrlrange wider than forcerange to let
+  the software-side τ_bar be the controlling limit.)
+-->
+<mujocoinclude>
+  <asset>
+    <mesh name="arm2r_base_link" file="base_link.STL"/>
+    <mesh name="arm2r_Link1"     file="Link1.STL"/>
+    <mesh name="arm2r_Link2"     file="Link2.STL"/>
+  </asset>
+
+  <actuator>
+    <!-- forcerange and ctrlrange both ±3.0 N·m (XM430-W210 hardware stall);
+         this matches the analytical sim's TAU_MAX=3.0 and the controllers'
+         np.clip(tau, ±3.0). The continuous-vs-peak (1.5 vs 3.0) thermal
+         distinction is enforced in software via TAU_MAX or duty-cycle audits,
+         NOT via the actuator force cap (which would silently halve the plant
+         torque under saturation and decouple analytical/MuJoCo benchmarks). -->
+    <motor name="arm2r_tau_0" joint="arm2r_joint_0"
+           ctrlrange="-3.0 3.0" ctrllimited="true"
+           forcerange="-3.0 3.0"/>
+    <motor name="arm2r_tau_1" joint="arm2r_joint_1"
+           ctrlrange="-3.0 3.0" ctrllimited="true"
+           forcerange="-3.0 3.0"/>
+  </actuator>
+</mujocoinclude>

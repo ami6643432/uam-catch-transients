@@ -1,0 +1,77 @@
+<!--
+  Robot body fragment. Included INSIDE a parent <body> that provides the
+  mount transform. Adds the 2R kinematic chain.
+  Assumes arm_2r_assets.xml already included at top level.
+
+  Frame conventions (match URDF exactly):
+    * arm2r_root          base_link; quat=90° about +Y mirrors URDF
+                          arm_base_joint rpy="0 1.5708 0" (horizontal mount).
+    * arm2r_link_1        joint_0 at mesh z=0, mesh extends along −z.
+    * arm2r_link_2        joint_1 at mesh z=0, EE at mesh z=−0.2033.
+                          NO extra quat — the mesh is already aligned.
+    * arm2r_tip / _ee     sited at physical EE = Link2.STL tip-strip centroid.
+
+  Mesh collision (2026-04-18): contype/conaffinity=1 on all three arm meshes so the
+  arm can physically contact environment objects. REQUIRES <contact><exclude> tags in
+  the enclosing scene (see arm_2r.xml / experiments/*.xml) or joint pivots will
+  self-collide every step. Tuned solref/solimp match dt=1e-3 + implicitfast.
+  Empirical validation: ~/local_llm_tools/urdf_surgeon/experiments/mesh_contact_test/RESULT.md.
+-->
+<mujocoinclude>
+  <!-- quat: horizontal mount, mirrors URDF arm_base_joint rpy="0 1.5708 0" -->
+  <body name="arm2r_root" quat="0.707105 0 0.707108 0">
+    <!-- base_link inertial — 82 g from XM430-W210-T/R datasheet (ROBOTIS e-manual).
+         Mesh = SW component "servo1-1". Tensor = CAD water-density × 82/50.938. -->
+    <inertial pos="0 0.00025 0.01158"
+              mass="0.082"
+              fullinertia="2.0908e-05 2.0332e-05 1.4489e-05 -3.77e-17 -4.60e-14 2.302e-07"/>
+    <geom type="mesh" contype="1" conaffinity="1" rgba="0.79 0.82 0.93 1"
+          mesh="arm2r_base_link"
+          solref="0.02 1" solimp="0.9 0.95 0.001"/>
+    <body name="arm2r_link_1">
+      <!-- link_1 inertial — 50 g placeholder (mechanical link, no servo; no
+           datasheet; refine when material is known). Tensor = CAD water-density
+           × 50/32.323 = 1.54689; CoM unchanged. -->
+      <inertial pos="0.001 0.003 -0.106"
+                mass="0.050"
+                fullinertia="3.4267e-05 2.2507e-05 1.4681e-05 -5.52e-21 1.8589e-07 1.51e-20"/>
+      <joint name="arm2r_joint_0" pos="0 0 0" axis="0 1 0"
+             range="-2.618 2.618" damping="0.5" armature="0.003"/>
+      <geom type="mesh" contype="1" conaffinity="1" rgba="0.79 0.82 0.93 1"
+            mesh="arm2r_Link1"
+            solref="0.02 1" solimp="0.9 0.95 0.001"/>
+      <body name="arm2r_link_2" pos="0.0020118 -0.0234 -0.21199">
+        <!-- link_2 inertial — 272 g lumped (servo2 82 g XM430 + mech link ~70 g
+             + RFT60 120 g). Tensor scaled by 272/118.21 = 2.30099 preserves shape
+             but understates true I_yy about joint_1 (sensor at tip, servo at
+             joint origin). See arm_2r.urdf comment for full breakdown. -->
+        <inertial pos="0.001 0.024 -0.105"
+                  mass="0.272"
+                  fullinertia="7.4432e-05 7.3666e-05 7.6545e-05 -3.106e-07 -4.671e-08 5.315e-07"/>
+        <joint name="arm2r_joint_1" pos="0 0 0" axis="0 -1 0"
+               range="-2.618 2.618" damping="0.5" armature="0.003"/>
+        <geom type="mesh" contype="1" conaffinity="1" rgba="0.79 0.82 0.93 1"
+              mesh="arm2r_Link2"
+              solref="0.02 1" solimp="0.9 0.95 0.001"/>
+        <!-- Physical EE = tip-strip centroid of Link2.STL (37988 verts within 2 mm of z_min).
+             Placing at (0, 0, z_min) leaves a 24 mm residual in xy because the mesh tip face
+             is offset on the servo-horn side; urdf-surgeon tip_vs_mesh_endface flagged it.
+             Corrected to body-local (+0.0011, +0.0236, -0.2022). -->
+        <!-- Visual-only tip marker (non-collidable) -->
+        <geom name="arm2r_tip" type="sphere" size="0.015"
+              pos="0.0011 0.0236 -0.2022"
+              contype="0" conaffinity="0"
+              rgba="0.1 0.9 0.1 1" friction="0.8 0.02 0.001"/>
+        <!-- Collidable EE surface for catching (2026-05-17). Box extends beyond mesh hull
+             to ensure ball contacts EE before passing through visual tip. Size 3cm cube. -->
+        <geom name="arm2r_ee_col" type="box" size="0.015 0.015 0.015"
+              pos="0.0011 0.0236 -0.2122"
+              contype="1" conaffinity="1"
+              solref="0.02 1" solimp="0.9 0.95 0.001"
+              rgba="0.1 0.9 0.1 0.3"/>
+        <site name="arm2r_ee" pos="0.0011 0.0236 -0.2022"
+              size="0.005" rgba="1 0 0 1"/>
+      </body>
+    </body>
+  </body>
+</mujocoinclude>

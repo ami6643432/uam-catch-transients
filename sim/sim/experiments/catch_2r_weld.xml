@@ -1,0 +1,42 @@
+<!--
+  Experiment: lab 2R catching a falling ball, weld-on-contact variant.
+  No EE fixture (cup, plate, etc) — bare arm. The arm is held at q=(0, π/4)
+  by a stable PD+gravity controller. A spherical payload drops from above
+  onto link_2; on first arm-ball contact the driver flips an equality/weld
+  active so the ball sticks rigidly to link_2. Catching is then idealized
+  as instantaneous capture; the controller's job is to handle the resulting
+  attached-payload transient without losing pose stability.
+-->
+<mujoco model="exp_catch_2r_weld">
+  <compiler meshdir="../robot/lab_2r/meshes" angle="radian"/>
+  <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <include file="../robot/lab_2r/arm_2r_assets_motor.xml"/>
+  <include file="../envs/catch_scene/catch_scene.xml"/>
+
+  <worldbody>
+    <!-- arm_mount: no rotation. The horizontal-mount orientation is supplied
+         by arm2r_root inside arm_2r_body.xml (quat 0.707105 0 0.707108 0,
+         90° about +Y), which matches URDF arm_base_joint rpy="0 1.5708 0".
+         A prior version had quat="0 0 0 1" here (180° about +Z) with no
+         URDF counterpart; urdf_surgeon cross-check flagged it as an
+         unjustified rotation causing 450 mm FK position mismatch and 180°
+         orientation mismatch vs the URDF. Removed 2026-05-17. -->
+    <body name="arm_mount" pos="0 0 1">
+      <include file="../robot/lab_2r/arm_2r_body.xml"/>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="arm_mount" body2="arm2r_root"/>
+    <exclude body1="arm2r_root" body2="arm2r_link_1"/>
+    <exclude body1="arm2r_link_1" body2="arm2r_link_2"/>
+  </contact>
+
+  <equality>
+    <!-- Weld between link_2 and ball, OFF at start. Driver activates on
+         first contact and writes the current relpose into eq_data so the
+         ball locks at its impact pose. -->
+    <weld name="catch_weld" body1="arm2r_link_2" body2="env_ball" active="false"/>
+  </equality>
+</mujoco>
