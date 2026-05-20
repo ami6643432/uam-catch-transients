@@ -1,5 +1,7 @@
 # UAM Catching Demo
 
+> Because I did not have sufficient time remaining to prepare an introduction video, I have prepared this git repo instead as a simple demo of my ideas. I would be glad to elaborate further on any of this.
+
 Demonstration of adaptive impedance control for aerial manipulation catching.
 
 **Problem:** an aerial manipulator must catch a thrown object whose mass is unknown at impact. Standard impedance controllers must over-tune gains for worst-case payload, trading off compliance. This work proposes an online payload-mass adaptation law that closes the gravity-compensation gap in real time, without prior calibration.
